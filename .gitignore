@@ -1,0 +1,52 @@
+# Original reports, raw captures, and local lab records
+/local-private/
+/captures/
+/backups/
+/dumps/
+/firmware-dump*/
+ble-*.txt
+*.log
+*.pcap
+*.pcapng
+
+# Firmware readbacks and local analysis or build output
+*.hex
+*.ihex
+*.bin
+*.elf
+*.map
+*.uf2
+*.gpr
+*.rep/
+*.gzf
+*.zip
+*.7z
+*.tar
+*.tar.gz
+/build/
+/out/
+
+# Camera originals can include EXIF metadata and identifying details
+*.[jJ][pP][gG]
+*.[jJ][pP][eE][gG]
+*.[hH][eE][iI][cC]
+*.[dD][nN][gG]
+*.raw
+*.exif
+
+# Credentials and workstation files
+.env
+.env.*
+!.env.example
+*.pem
+*.pfx
+*.p12
+*.key
+/.codex/
+.vscode/
+.idea/
+.venv/
+__pycache__/
+*.pyc
+.DS_Store
+Thumbs.db
