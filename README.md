@@ -30,6 +30,7 @@ Scanner output can contain a unique address, a device-specific local name, times
 - [Hardware report](eink-device-hardware-and-firmware-report.md)
 - [Investigation and GATT map](investigation.md)
 - [Firmware backup and analysis walkthrough](firmware-backup-walkthrough.md)
+- [SWD probe options and Radxa Armbian preflight](swd-probe-options.md)
 - [Investigation handoff](handoff.md)
 
 [Upstream EPD-nRF5](https://github.com/tsl0922/EPD-nRF5) · [Upstream v1.9](https://github.com/tsl0922/EPD-nRF5/tree/v1.9)
