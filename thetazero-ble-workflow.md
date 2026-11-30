@@ -2,6 +2,8 @@
 
 `epaper_ble.py` sends the same 400 × 300 black/white/red PNG used by the Windows sender. On Linux, Bleak talks to BlueZ over D-Bus. The script uses the host adapter without changing Home Assistant configuration or pairing the calendar.
 
+The encoder has been checked against the Windows output, but a full image transfer from Thetazero is not yet verified. In the first live attempt, BlueZ found the calendar at weak signal levels, then disconnected during GATT service discovery before the script read the version/profile or sent any display commands.
+
 ## Set up an isolated environment
 
 Run these commands on Thetazero from a checkout of this repository:
