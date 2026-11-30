@@ -6,9 +6,29 @@ This walkthrough applies to the AESL/Hema EL022H2 board marked `EL022H2WRL/CAL_V
 
 Use a supported SEGGER J-Link or a Nordic nRF52840 DK with onboard J-Link and Debug Out. Plug the probe alone into the Windows PC with a USB data cable. Verify that Windows sees it and identify the exact target connector and pinout for the probe model. Install the compatible J-Link software and Nordic nRF Util device command if needed. Gather four short leads, a breakout or fixture for the probe, and a multimeter. [Nordic DK Debug Out](https://docs.nordicsemi.com/r/bundle/ug_nrf52840_dk/page/ug/dk/hw_debug_out_segger53.html)
 
-## 2. Verify the pads and wire the probe
+## 2. Locate the SWD pads, measure VCC, and wire the probe
 
-Remove charger and battery power before checking continuity or attaching leads. The board guide identifies the test-pad cluster. Confirm orientation and continuity where accessible before attaching leads. Nordic QFN48 pin 25 is SWDCLK and pin 26 is SWDIO. Those numbers refer to the chip package. [Labeled board diagram](https://github.com/solar2ain/ink-tag-nrf52811/blob/main/docs/images/el022h2-swd.jpg) · [Nordic chip pin assignments](https://docs.nordicsemi.com/r/bundle/ps_nrf52811/page/pin.html)
+### Locate VCC and GND
+
+Orient the board component-side up with the **white display ribbon connector on the right**. Find the silver **32.000** crystal and the cluster of nine small gold pads just below it. **VCC is the isolated square at the upper right of the cluster. GND is directly below it, at the right end of the four-pad bottom row.** [Labeled board photo](https://github.com/solar2ain/ink-tag-nrf52811/blob/main/docs/images/el022h2-swd.jpg)
+
+~~~text
+            32.000 crystal
+
+    [ ] [ ]       [VCC]       White display
+      [ ] [ ]                 ribbon connector →
+    [ ] [ ] [ ]   [GND]
+~~~
+
+### Measure before wiring
+
+1. Keep the probe or Radxa disconnected from the calendar. Power the calendar from its normal battery supply.
+2. Set the multimeter to **DC volts**. Touch the **black probe to GND** and the **red probe to VCC**. Keep the tips clear of adjacent pads.
+3. Record the measured voltage and compare it with the debug adapter's I/O specification. The calendar's on-screen battery voltage is a separate reading. For direct Radxa wiring, verify compatibility with its 3.3 V GPIO in both directions. [SWD probe options and voltage requirements](swd-probe-options.md)
+
+### Verify SWDIO and SWCLK, then wire
+
+Remove charger and battery power before checking continuity or attaching leads. Confirm orientation and continuity where accessible. Nordic QFN48 pin 25 is SWDCLK and pin 26 is SWDIO. These numbers refer to the chip package. [Nordic chip pin assignments](https://docs.nordicsemi.com/r/bundle/ps_nrf52811/page/pin.html)
 
 | Verified board signal | Probe connection |
 |---|---|
@@ -17,7 +37,7 @@ Remove charger and battery power before checking continuity or attaching leads. 
 | CLK | SWCLK |
 | Target logic supply, labeled VCC in the guide | VTref |
 
-Keep the leads stable and clear of neighboring pads. Restore normal battery power and measure the voltage between the target reference and ground before connecting the probe to USB. Check the measured voltage against the probe specification. VTref is the probe's sense input. Keep external 5 V and the probe's target-power output disconnected from the calendar. [Board wiring guide](https://github.com/solar2ain/ink-tag-nrf52811/blob/main/firmware/ports/nordic/nrf52811/FLASHING.en.md) · [SEGGER VTref](https://kb.segger.com/VTref)
+Keep the leads stable and clear of neighboring pads. Restore normal battery power after wiring. VTref is the dedicated probe's voltage sense input. Keep external 5 V and the probe's target-power output disconnected from the calendar. For direct Radxa GPIO wiring, leave VCC unconnected and share GND between the boards. [Board wiring guide](https://github.com/solar2ain/ink-tag-nrf52811/blob/main/firmware/ports/nordic/nrf52811/FLASHING.en.md) · [SEGGER VTref](https://kb.segger.com/VTref)
 
 ## 3. Check readback protection
 
