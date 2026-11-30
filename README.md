@@ -26,6 +26,26 @@ powershell.exe -NoProfile -MTA -File .\Scan-Calendar.ps1 -Address '<BLE_ADDRESS>
 
 Scanner output can contain a unique address, a device-specific local name, timestamps, and those same identifiers encoded in raw advertising bytes. Keep raw captures and device backups in `local-private/`. Use redacted summaries when reporting results.
 
+## Render and display a dashboard
+
+Generate a 400 × 300 PNG with the local date and a configurable title and status. The lower-right **104 × 56** area stays white for a future minute widget. The renderer runs entirely on the PC.
+
+```powershell
+powershell.exe -NoProfile -File .\New-CalendarDashboard.ps1 -Title 'Desk dashboard' -Status 'Ready'
+powershell.exe -NoProfile -MTA -File .\Scan-Calendar.ps1 -ImagePath .\out\calendar-dashboard.png -ValidateImage
+```
+
+The default image is `out/calendar-dashboard.png`. A custom image can use the same sender if it is 400 × 300 and uses only opaque white, black and red. Validation packs both color planes without opening Bluetooth.
+
+When ready to show the image, use the address from a recent local scan. The sender verifies App Version `0x19` and saved SSD1619 profile `0x02`, using one BLE notification subscription to read the profile. It sends the image and requests one full refresh, leaving the device in picture mode. The restore command sets the clock from Windows and returns the display to calendar mode. Clock offsets must be whole hours for the tested time-sync format.
+
+```powershell
+powershell.exe -NoProfile -MTA -File .\Scan-Calendar.ps1 -Address '<BLE_ADDRESS>' -ImagePath .\out\calendar-dashboard.png
+powershell.exe -NoProfile -MTA -File .\Scan-Calendar.ps1 -Address '<BLE_ADDRESS>' -RestoreCalendar
+```
+
+These commands transfer one image at a time. The reserved area is a layout convention. Fast partial refresh is outside the verified workflow.
+
 ## Project notes
 
 - [Hardware report](eink-device-hardware-and-firmware-report.md)

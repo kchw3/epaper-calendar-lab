@@ -30,3 +30,7 @@ Each plane has 300 rows of 50 bytes, for **15,000 bytes per plane**. The highest
 - An earlier failed discovery attempt coincided with the display showing `SYNC TIME!`. The capture stopped before any subscription or application write, and the cause of the prompt remains unknown. A separate time sync restored the current date. [Upstream startup clock](https://github.com/tsl0922/EPD-nRF5/blob/v1.9/main.c) · [Upstream sync prompt](https://github.com/tsl0922/EPD-nRF5/blob/v1.9/GUI/GUI.c)
 
 A dashboard can be rendered on a host, quantized to white, black, and red, and transferred through this workflow. The verified workflow uses full refresh. A faster regional update has yet to be verified. Raw captures and the original test photograph are kept privately.
+
+## Dashboard implementation
+
+The [Windows dashboard renderer and sender](README.md#render-and-display-a-dashboard) implement the full-frame workflow. By default the renderer shows the local date and a configurable status. It reserves x=272–375 and y=224–279, inclusive, as a blank future widget. Its x coordinate and width are byte-aligned for subsequent research on regional RAM writes. Rendering or validating the image runs offline. Transmission and calendar restoration are separate explicit operations.

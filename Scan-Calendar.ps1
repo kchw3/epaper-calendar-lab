@@ -4,10 +4,24 @@ param(
     [int] $Seconds = 25,
     [string] $Name,
     [string] $Address,
-    [switch] $Gatt
+    [switch] $Gatt,
+    [ValidateNotNullOrEmpty()]
+    [string] $ImagePath,
+    [switch] $RestoreCalendar,
+    [switch] $ValidateImage
 )
 
 $ErrorActionPreference = 'Stop'
+$displayOperation = $ImagePath -or $RestoreCalendar
+if (($ImagePath -and $RestoreCalendar) -or ($Gatt -and $displayOperation)) {
+    throw 'Choose only one of -Gatt, -ImagePath or -RestoreCalendar.'
+}
+if ($ValidateImage -and -not $ImagePath) {
+    throw '-ValidateImage requires -ImagePath.'
+}
+if ($displayOperation -and -not $ValidateImage -and -not $Address) {
+    throw 'Display operations require an explicit -Address from a recent scan.'
+}
 if ($Gatt -and -not $Name -and -not $Address) {
     throw 'For GATT discovery, specify the exact local name with -Name or the observed address with -Address.'
 }
@@ -53,11 +67,11 @@ public static class CalendarScan
         }
     }
 
-    public static async Task Inspect(ulong address, BluetoothAddressType addressType)
+    public static async Task Inspect(ulong address, BluetoothAddressType addressType,
+        bool displayOperation, byte[][] planes)
     {
         var epdService = new Guid("62750001-d828-918d-fb46-b6c11c675aec");
-        var appVersion = new Guid("62750003-d828-918d-fb46-b6c11c675aec");
-        using (var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(40)))
+        using (var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(displayOperation ? 240 : 40)))
         using (var device = await BluetoothLEDevice.FromBluetoothAddressAsync(address, addressType).AsTask(timeout.Token))
         {
             if (device == null)
@@ -68,10 +82,18 @@ public static class CalendarScan
             if (discovery.Status != GattCommunicationStatus.Success)
                 throw new InvalidOperationException("GATT service discovery failed: " + discovery.Status);
 
-            foreach (var service in discovery.Services)
+            try
             {
-                try
+                foreach (var service in discovery.Services)
                 {
+                    if (displayOperation)
+                    {
+                        if (service.Uuid != epdService)
+                            continue;
+                        await CalendarDisplay.Run(service, planes, timeout.Token);
+                        return;
+                    }
+
                     Console.WriteLine("service={0} handle=0x{1:X4}", service.Uuid, service.AttributeHandle);
                     var characteristics = await service.GetCharacteristicsAsync(BluetoothCacheMode.Uncached).AsTask(timeout.Token);
                     Console.WriteLine("characteristic_discovery_status=" + characteristics.Status);
@@ -82,7 +104,7 @@ public static class CalendarScan
                     {
                         Console.WriteLine("characteristic={0} handle=0x{1:X4} properties={2}",
                             characteristic.Uuid, characteristic.AttributeHandle, characteristic.CharacteristicProperties);
-                        if (service.Uuid != epdService || characteristic.Uuid != appVersion ||
+                        if (service.Uuid != epdService || characteristic.Uuid != CalendarDisplay.AppVersion ||
                             (characteristic.CharacteristicProperties & GattCharacteristicProperties.Read) == 0)
                             continue;
 
@@ -92,10 +114,13 @@ public static class CalendarScan
                             Console.WriteLine("app_version_hex={0} bytes={1}", BufferHex(read.Value), read.Value.Length);
                     }
                 }
-                finally
-                {
+                if (displayOperation)
+                    throw new InvalidOperationException("The EPD service was not found.");
+            }
+            finally
+            {
+                foreach (var service in discovery.Services)
                     service.Dispose();
-                }
             }
         }
     }
@@ -157,7 +182,8 @@ if (-not ('CalendarScan' -as [type])) {
         $runtime = [System.WindowsRuntimeSystemExtensions].Assembly.Location
         $facade = [Reflection.Assembly]::Load('System.Runtime, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a').Location
         $interop = [Reflection.Assembly]::Load('System.Runtime.InteropServices.WindowsRuntime, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a').Location
-        $compilerOutput = & $compiler /nologo /target:library "/out:$assemblyPath" "/reference:$metadata" "/reference:$runtime" "/reference:$facade" "/reference:$interop" $sourcePath
+        $displaySourcePath = Join-Path $PSScriptRoot 'CalendarDisplay.cs'
+        $compilerOutput = & $compiler /nologo /target:library "/out:$assemblyPath" "/reference:$metadata" "/reference:$runtime" "/reference:$facade" "/reference:$interop" /reference:System.Drawing.dll $sourcePath $displaySourcePath
         if ($LASTEXITCODE -ne 0) { throw ($compilerOutput -join [Environment]::NewLine) }
         [Reflection.Assembly]::Load([IO.File]::ReadAllBytes($assemblyPath)) | Out-Null
     } finally {
@@ -166,9 +192,17 @@ if (-not ('CalendarScan' -as [type])) {
     }
 }
 
+$planes = $null
+if ($ImagePath) {
+    $path = (Resolve-Path -LiteralPath $ImagePath).ProviderPath
+    $planes = [CalendarDisplay]::EncodeImage($path)
+    if ($ValidateImage) { return }
+}
+
+$connect = $Gatt -or $displayOperation
 $addressValue = if ($Address) { [Convert]::ToUInt64(($Address -replace '[:-]'), 16) }
 "scan_start=$(Get-Date -Format o) max_duration_seconds=$Seconds mode=Active name=$Name address=$Address"
-$packets = @([CalendarScan]::Capture($Seconds, $Gatt.IsPresent, $Name, [uint64] $addressValue))
+$packets = @([CalendarScan]::Capture($Seconds, $connect, $Name, [uint64] $addressValue))
 $devices = @($packets | Group-Object BluetoothAddress)
 $matches = @($devices | Where-Object {
     if ($Address) {
@@ -197,13 +231,13 @@ foreach ($device in $matches) {
     }
 }
 "scan_end=$(Get-Date -Format o) packets_seen=$($packets.Count) devices_seen=$($devices.Count) matching_devices=$($matches.Count)"
-if ($Gatt) {
+if ($connect) {
     if ($matches.Count -ne 1) {
         throw 'GATT requires exactly one matching live device.'
     }
     $target = $matches[0].Group | Where-Object IsConnectable | Select-Object -Last 1
     if (-not $target) { throw 'No connectable advertisement was captured for the target.' }
     "gatt_start=$(Get-Date -Format o)"
-    [CalendarScan]::Inspect($target.BluetoothAddress, $target.BluetoothAddressType).GetAwaiter().GetResult() | Out-Null
+    [CalendarScan]::Inspect($target.BluetoothAddress, $target.BluetoothAddressType, $displayOperation, $planes).GetAwaiter().GetResult() | Out-Null
     "gatt_end=$(Get-Date -Format o)"
 }
