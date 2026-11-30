@@ -8,7 +8,7 @@ Investigating a repurposed nRF52811 e-paper calendar and preserving its working 
 - Live BLE GATT discovery returned the EPD service and application version byte `0x19`. The service, characteristic properties, and version byte match EPD-nRF5 v1.9.
 - The device reported saved profile `0x02`, which maps to a 4.2-inch-class, 400 × 300 black/white/red SSD1619 profile. The physical panel part number remains unknown.
 - A custom image was transferred over BLE and visually verified. A BLE time-sync command restored the original calendar view, also visually verified.
-- Full-frame dashboard images are feasible on the installed firmware. Partial refresh has yet to be verified. A firmware backup remains open because the SWD logic voltage is unconfirmed.
+- Full-frame dashboard images are feasible on the installed firmware. An experimental limited scan visibly refreshed the full horizontal band containing a 56-row widget; a repeat left nearby red text clear. This is not a rectangular partial refresh, and repeated updates and ghosting remain unverified. A firmware backup remains open because the SWD logic voltage is unconfirmed.
 
 ## Windows BLE scanner
 
@@ -45,6 +45,12 @@ powershell.exe -NoProfile -MTA -File .\Scan-Calendar.ps1 -Address '<BLE_ADDRESS>
 ```
 
 These commands transfer one image at a time. The reserved area is a layout convention. Fast partial refresh is outside the verified workflow.
+
+## Thetazero BLE sender
+
+`epaper_ble.py` is a Python/Bleak sender for Linux systems that use BlueZ. It selects a nearby calendar by its `NRF_EPD_` advertisement name, checks the EPD application version and saved panel profile, and sends the two image planes with acknowledged GATT writes. It does not pair. The default send shows the dashboard for 30 seconds and then requests the calendar time-sync restore.
+
+See [Thetazero BLE sender setup](thetazero-ble-workflow.md) for virtual-environment setup and transfer commands. The conservative BlueZ chunk size can make a full image slower than the Windows sender.
 
 ## Project notes
 
