@@ -24,18 +24,18 @@ Orient the board component-side up with the **white display ribbon connector on 
 
 1. Keep the probe or Radxa disconnected from the calendar. Power the calendar from its normal battery supply.
 2. Set the multimeter to **DC volts**. Touch the **black probe to GND** and the **red probe to VCC**. Keep the tips clear of adjacent pads.
-3. Record the measured voltage and compare it with the debug adapter's I/O specification. The calendar's on-screen battery voltage is a separate reading. For direct Radxa wiring, verify compatibility with its 3.3 V GPIO in both directions. [SWD probe options and voltage requirements](swd-probe-options.md)
+3. Record the reading and compare it with the voltage across the calendar's power input. On the tested rechargeable unit, the pad labeled VCC and the mainboard's charger-output feed both measured about **3.99 V**. That suggests the pad may carry battery voltage. The MCU's VDD remained unverified. A verified logic rail is required before using VTref or connecting SWD signals. Nordic specifies **1.7–3.6 V** for normal nRF52811 VDD operation. [Nordic recommended operating conditions](https://docs.nordicsemi.com/r/bundle/ps_nrf52811/page/recommended_op_conditions.html) · [SWD probe voltage requirements](swd-probe-options.md)
 
 ### Verify SWDIO and SWCLK, then wire
 
-Remove charger and battery power before checking continuity or attaching leads. Confirm orientation and continuity where accessible. Nordic QFN48 pin 25 is SWDCLK and pin 26 is SWDIO. These numbers refer to the chip package. [Nordic chip pin assignments](https://docs.nordicsemi.com/r/bundle/ps_nrf52811/page/pin.html)
+Remove charger and battery power before checking continuity or attaching leads. On the rechargeable unit, the battery is soldered to the charger's `B+` and `B−` and the mainboard is fed by `OUT+` and `OUT−`. Unplugging USB-C leaves the mainboard powered through the battery. Isolate the mainboard from the charger output and confirm approximately 0 V across the mainboard power pads before switching the meter to continuity. Confirm orientation and continuity where accessible. Nordic QFN48 pin 25 is SWDCLK and pin 26 is SWDIO. These numbers refer to the chip package. [Nordic chip pin assignments](https://docs.nordicsemi.com/r/bundle/ps_nrf52811/page/pin.html)
 
 | Verified board signal | Probe connection |
 |---|---|
 | GND | GND |
 | DIO | SWDIO |
 | CLK | SWCLK |
-| Target logic supply, labeled VCC in the guide | VTref |
+| Verified MCU I/O supply rail | VTref |
 
 Keep the leads stable and clear of neighboring pads. Restore normal battery power after wiring. VTref is the dedicated probe's voltage sense input. Keep external 5 V and the probe's target-power output disconnected from the calendar. For direct Radxa GPIO wiring, leave VCC unconnected and share GND between the boards. [Board wiring guide](https://github.com/solar2ain/ink-tag-nrf52811/blob/main/firmware/ports/nordic/nrf52811/FLASHING.en.md) · [SEGGER VTref](https://kb.segger.com/VTref)
 

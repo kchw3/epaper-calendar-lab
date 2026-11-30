@@ -28,7 +28,7 @@ If `gpioinfo` is installed, run it to check the chip labels, line offsets and wh
 
 ## Before connecting the calendar
 
-1. Identify the calendar's SWDIO, SWCLK, GND and target-reference pads. Measure target reference to GND while the calendar is on its normal power. The voltage shown on the display is a battery reading.
+1. Identify SWDIO, SWCLK, and GND. Locate and verify the MCU I/O supply before using a point as VTref. The [walkthrough](firmware-backup-walkthrough.md#2-locate-the-swd-pads-measure-vcc-and-wire-the-probe) documents a rechargeable unit whose VCC test pad measured about 3.99 V, the same as its power input.
 2. Check that the chosen probe and target can exchange SWD signals at compatible voltages. For the Radxa route, use correctly rated SWD level translation if needed, with bidirectional handling for SWDIO. Keep the calendar powered from its own supply and share ground.
 3. Select and verify the nRF52811 before any memory read. If debug access is protected, stop. A recover operation erases the installed flash and UICR.
 4. Take two independent internal readbacks, include UICR and retain FICR for reference, and verify the results. The external SPI flash is a separate backup. OpenOCD can dump memory to binary files, so retain the start address and size for each region. The Windows J-Link workflow is in the [backup walkthrough](firmware-backup-walkthrough.md).
