@@ -28,6 +28,8 @@ If `gpioinfo` is installed, run it to check the chip labels, line offsets and wh
 
 ## Before connecting the calendar
 
+On the tested Debian 13 Armbian image, the stock OpenOCD package omitted the `linuxgpiod` driver. A user-local upstream OpenOCD build at `dc016527` was built against libgpiod 2 and verified to list SWD support. Header pins 32 and 33 mapped to `gpiochip3` offsets 18 and 19 and were unclaimed inputs. A temporary ACL on that controller enabled unprivileged inspection. The calendar stayed disconnected. [Debian OpenOCD patch](https://sources.debian.org/patches/openocd/0.12.0-3/) · [Upstream OpenOCD source](https://github.com/openocd-org/openocd/tree/dc01652778db960b079c131c091ce9d4c98ce9ef)
+
 1. Identify SWDIO, SWCLK, and GND. Locate and verify the MCU I/O supply before using a point as VTref. The [walkthrough](firmware-backup-walkthrough.md#2-locate-the-swd-pads-measure-vcc-and-wire-the-probe) documents a rechargeable unit whose VCC test pad measured about 3.99 V, the same as its power input.
 2. Check that the chosen probe and target can exchange SWD signals at compatible voltages. For the Radxa route, use correctly rated SWD level translation if needed, with bidirectional handling for SWDIO. Keep the calendar powered from its own supply and share ground.
 3. Select and verify the nRF52811 before any memory read. If debug access is protected, stop. A recover operation erases the installed flash and UICR.

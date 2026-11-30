@@ -25,12 +25,20 @@ An uncached read of App Version returned one byte, `0x19`. The naming format, EP
 
 ## Panel configuration
 
-A photographed bezel opening of about 82 × 62 mm, visible red and black pigment, and the upstream nRF52811 fallback prioritize **SSD1619, 400 × 300, black/white/red**, model ID `0x02`. Upstream loads this fallback only when the saved configuration is empty. v1.9 also lists 400 × 300 UC8176 and JD79668 options. A physical panel marking or the installed configuration would resolve the model uncertainty. [v1.9 fallback](https://github.com/tsl0922/EPD-nRF5/blob/v1.9/EPD/EPD_service.c) · [v1.9 model table](https://github.com/tsl0922/EPD-nRF5/blob/v1.9/html/index.html)
+The device returned `14 13 06 05 04 03 02 02 FF 12 07 01 00` as a 13-byte configuration notification. This matches the upstream structure and confirms the saved **SSD1619, 400 × 300, black/white/red** profile, model ID `0x02`. The physical panel part number remains unknown. [v1.9 configuration layout](https://github.com/tsl0922/EPD-nRF5/blob/v1.9/EPD/EPD_config.h) · [v1.9 model table](https://github.com/tsl0922/EPD-nRF5/blob/v1.9/html/index.html)
 
-v1.9 reports its config in a notification when a client writes the subscription descriptor. Its web interface also sends a panel initialization command during connect. This investigation used discovery and the App Version read. It did not subscribe, write commands, pair, enter DFU, or flash the device. [v1.9 notification handler](https://github.com/tsl0922/EPD-nRF5/blob/v1.9/EPD/EPD_service.c) · [v1.9 web client](https://github.com/tsl0922/EPD-nRF5/blob/v1.9/html/js/main.js)
+| Field | Reported value |
+|---|---|
+| MOSI, SCLK, CS, DC | P0.20, P0.19, P0.06, P0.05 |
+| RESET, BUSY, BS | P0.04, P0.03, P0.02 |
+| Wakeup, LED, panel enable | `0xFF` (unset), P0.18, P0.07 |
+| Saved display mode | `0x01`, calendar |
+| Week start | `0x00`, Sunday |
+
+The initial discovery phase used App Version reads alone. A later authorized descriptor subscription obtained the configuration without an EPD application write. Separately authorized time-sync and image writes verified custom image rendering and return to the original calendar view. See the [verified BLE workflow](ble-image-workflow.md) for packet format, results, and recovery.
 
 ## Preservation and reuse
 
-No compatible SWD probe was detected during the investigation. The installed flash, UICR, FICR, and external SPI flash remain unread. A verified internal dump can be inspected offline as Arm Cortex-M Thumb code and compared with v1.9. Upstream uses C and stores the panel configuration in Nordic Flash Data Storage, file ID `0x0000`, record key `0x0001`, with the model ID at byte offset 7. This gives the dump a second use beyond backup. [Configuration storage](https://github.com/tsl0922/EPD-nRF5/blob/v1.9/EPD/EPD_config.c) · [Configuration layout](https://github.com/tsl0922/EPD-nRF5/blob/v1.9/EPD/EPD_config.h)
+A user-local OpenOCD build on a Radxa ZERO 3W was verified to list `linuxgpiod` with SWD support. Both candidate Radxa GPIO lines were available as inputs. The calendar stayed electrically disconnected from the Radxa. Its VCC pad and mainboard power input both measured 3.987 V. The two candidate SWD pads measured 3.981 V on the left and 0 V on the right, consistent with SWDIO's pull-up and SWDCLK's pull-down. Those assignments are provisional. The high signal exceeds the Radxa's 3.63 V GPIO maximum. Verify actual MCU VDD and logic levels before connecting a probe. [Nordic SWD specification](https://docs.nordicsemi.com/r/bundle/ps_nrf52811/page/dif.html) · [Radxa GPIO limits](https://docs.radxa.com/en/zero/zero3/hardware-design/hardware-interface)
 
-The existing BLE image interface is the first reuse route to evaluate. Confirm the installed panel profile before sending a test image. See the [backup walkthrough](firmware-backup-walkthrough.md) for the SWD workflow.
+No pairing, OTA, erase, or flashing was performed. Internal flash, UICR, FICR, and the external SPI flash remain unread. A verified internal dump can be inspected offline as Arm Cortex-M Thumb code and compared with v1.9. Upstream uses C and stores the panel configuration in Nordic Flash Data Storage, file ID `0x0000`, record key `0x0001`. [Configuration storage](https://github.com/tsl0922/EPD-nRF5/blob/v1.9/EPD/EPD_config.c) · [SWD backup walkthrough](firmware-backup-walkthrough.md)

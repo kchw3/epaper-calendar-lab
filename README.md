@@ -6,8 +6,9 @@ Investigating a repurposed nRF52811 e-paper calendar and preserving its working 
 
 - The mainboard is an AESL/Hema `EL022H2WRL/CAL_VER06` with a Nordic nRF52811-QFAA and a separate USB-C charging board.
 - Live BLE GATT discovery returned the EPD service and application version byte `0x19`. The service, characteristic properties, and version byte match EPD-nRF5 v1.9.
-- A 4.2-inch-class, 400 × 300 black/white/red SSD1619 profile is the leading candidate. The physical panel and the saved profile are still unverified.
-- The next hardware milestone is a verified SWD dump of the installed firmware. No firmware was dumped or flashed in the documented investigation.
+- The device reported saved profile `0x02`, which maps to a 4.2-inch-class, 400 × 300 black/white/red SSD1619 profile. The physical panel part number remains unknown.
+- A custom image was transferred over BLE and visually verified. A BLE time-sync command restored the original calendar view, also visually verified.
+- Full-frame dashboard images are feasible on the installed firmware. Partial refresh has yet to be verified. A firmware backup remains open because the SWD logic voltage is unconfirmed.
 
 ## Windows BLE scanner
 
@@ -29,6 +30,7 @@ Scanner output can contain a unique address, a device-specific local name, times
 
 - [Hardware report](eink-device-hardware-and-firmware-report.md)
 - [Investigation and GATT map](investigation.md)
+- [Verified BLE image and calendar restore workflow](ble-image-workflow.md)
 - [Firmware backup and analysis walkthrough](firmware-backup-walkthrough.md)
 - [SWD probe options and Radxa Armbian preflight](swd-probe-options.md)
 - [Investigation handoff](handoff.md)
